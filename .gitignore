@@ -1,0 +1,31 @@
+# 构建产物
+wear-checkin/.gradle/
+wear-checkin/build/
+wear-checkin/app/build/
+wear-checkin/local.properties
+wear-checkin/.kotlin/
+*.iml
+.idea/
+
+# 本地签名（绝不入库）
+wear-checkin/keystore/*.jks
+wear-checkin/keystore/keystore.properties
+
+# 交付物 / 调试产物
+dist/
+shots/
+.tmp/
+
+# 第三方参考仓库（本地对照用）
+ref-workbuddy-switch/
+ref-wraive/
+
+# 图标中间产物
+icon-src/robot-foreground.png
+icon-src/preview-*.png
+icon-src/compare.png
+
+# 本地产物与内部记录
+.workbuddy-ai/
+icon-src/app.ico
+icon-src/icon-256.bin
