@@ -114,7 +114,8 @@ object UpdateChecker {
         return UpdateInfo(
             version = tag,
             notes = json.str("body").take(600),
-            pageUrl = "https://gitee.com/$GITEE_REPO/releases/tag/${tag.ifBlank { "latest" }}",
+            // Gitee 的 /releases/tag/<tag> 会 302 到源码归档页，用列表页更稳。
+            pageUrl = "https://gitee.com/$GITEE_REPO/releases",
             downloadUrl = apkUrl?.takeIf { it.isNotBlank() },
             source = "Gitee",
         )
