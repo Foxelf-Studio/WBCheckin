@@ -39,6 +39,18 @@ fun HomeScreen(
     onUpdate: () -> Unit = {},
 ) {
     WearListScreen("WorkBuddy 签到") {
+        if (updateInfo != null) {
+            surfaceItem(key = "update-available") {
+                ActionButton(
+                    label = "发现新版本 ${updateInfo.version}",
+                    secondary = "点按查看更新内容",
+                    icon = Icons.Rounded.Refresh,
+                    primary = true,
+                    onClick = onUpdate,
+                )
+            }
+        }
+
         if (state.accounts.isEmpty()) {
             surfaceItem(key = "empty-title") {
                 MetricCard(
@@ -64,19 +76,11 @@ fun HomeScreen(
                     onClick = onTransfer,
                 )
             }
-            return@WearListScreen
-        }
-
-        if (updateInfo != null) {
-            surfaceItem(key = "update-available") {
-                ActionButton(
-                    label = "发现新版本 ${updateInfo.version}",
-                    secondary = "点按查看更新内容",
-                    icon = Icons.Rounded.Refresh,
-                    primary = true,
-                    onClick = onUpdate,
-                )
+            // 没有账号时也要能进设置（检查更新、超时等）。
+            surfaceItem(key = "settings-empty") {
+                ActionButton(label = "设置", icon = Icons.Rounded.Settings, onClick = onSettings)
             }
+            return@WearListScreen
         }
 
         surfaceItem(key = "credit-metric") {

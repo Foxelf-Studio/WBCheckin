@@ -1,6 +1,9 @@
 package foxelf.workbuddy.checkin.net
 
 import foxelf.workbuddy.checkin.data.str
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -42,8 +45,8 @@ object UpdateChecker {
 
     private val client: OkHttpClient by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(12, TimeUnit.SECONDS)
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
             .addInterceptor { chain ->
                 chain.proceed(
                     chain.request().newBuilder()
@@ -55,22 +58,28 @@ object UpdateChecker {
             .build()
     }
 
-    /** 返回比 [currentVersion] 更新的版本；已是最新返回 [UpdateResult.UpToDate]。 */
-    fun check(currentVersion: String): UpdateResult {
-        val github = runCatching { fetchGitHub() }
-        val gitee = runCatching { fetchGitee() }
+    /**
+     * 返回比 [currentVersion] 更新的版本；已是最新返回 [UpdateResult.UpToDate]。
+     *
+     * 两个源并行请求：GitHub 在国内网络下经常很慢，串行会让启动多等几十秒。
+     */
+    suspend fun check(currentVersion: String): UpdateResult = coroutineScope {
+        val githubDeferred = async(Dispatchers.IO) { runCatching { fetchGitHub() } }
+        val giteeDeferred = async(Dispatchers.IO) { runCatching { fetchGitee() } }
+        val github = githubDeferred.await()
+        val gitee = giteeDeferred.await()
 
         val candidates = listOfNotNull(github.getOrNull(), gitee.getOrNull())
         val newest = candidates.maxWithOrNull { a, b -> compareVersions(a.version, b.version) }
         if (newest != null && isNewer(newest.version, currentVersion)) {
-            return UpdateResult.Available(newest)
+            return@coroutineScope UpdateResult.Available(newest)
         }
-        if (newest != null) return UpdateResult.UpToDate
+        if (newest != null) return@coroutineScope UpdateResult.UpToDate
 
         // 两个源都失败：优先把 GitHub 的错误抛出来（更常见的是网络不可达）。
         val error = github.exceptionOrNull() ?: gitee.exceptionOrNull()
-        if (error is NoReleaseException) return UpdateResult.NoRelease
-        return UpdateResult.Failed(error?.message ?: "检查更新失败")
+        if (error is NoReleaseException) return@coroutineScope UpdateResult.NoRelease
+        UpdateResult.Failed(error?.message ?: "检查更新失败")
     }
 
     private fun fetchGitHub(): UpdateInfo {
@@ -126,6 +135,30 @@ object UpdateChecker {
     // ---------------------------------------------------------------------
     // 版本号比较
     // ---------------------------------------------------------------------
+
+    fun encode(info: UpdateInfo): String = JSONObject().apply {
+        put("version", info.version)
+        put("notes", info.notes)
+        put("pageUrl", info.pageUrl)
+        put("downloadUrl", info.downloadUrl ?: "")
+        put("source", info.source)
+    }.toString()
+
+    fun decode(raw: String): UpdateInfo? {
+        if (raw.isBlank()) return null
+        return runCatching {
+            val json = JSONObject(raw)
+            val version = json.str("version")
+            if (version.isBlank()) return null
+            UpdateInfo(
+                version = version,
+                notes = json.str("notes"),
+                pageUrl = json.str("pageUrl"),
+                downloadUrl = json.str("downloadUrl").takeIf { it.isNotBlank() },
+                source = json.str("source"),
+            )
+        }.getOrNull()
+    }
 
     fun parseVersion(raw: String): List<Int> {
         val digits = raw.trim().removePrefix("v").removePrefix("V")

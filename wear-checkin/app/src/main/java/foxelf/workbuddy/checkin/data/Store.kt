@@ -137,6 +137,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getLong(KEY_LAST_UPDATE, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_UPDATE, value).apply()
 
+    /** 上次发现的可用更新（JSON），让「发现新版本」在重启后仍然显示。 */
+    var lastUpdateJson: String
+        get() = prefs.getString(KEY_UPDATE_JSON, "").orEmpty()
+        set(value) = prefs.edit().putString(KEY_UPDATE_JSON, value).apply()
+
     private companion object {
         const val KEY_VARIANT = "default_variant"
         const val KEY_REFRESH_ON_OPEN = "refresh_on_open"
@@ -144,5 +149,6 @@ class SettingsStore(context: Context) {
         const val KEY_SHOW_TRAVEL = "show_travel"
         const val KEY_AUTO_UPDATE = "auto_update_check"
         const val KEY_LAST_UPDATE = "last_update_check"
+        const val KEY_UPDATE_JSON = "last_update_json"
     }
 }

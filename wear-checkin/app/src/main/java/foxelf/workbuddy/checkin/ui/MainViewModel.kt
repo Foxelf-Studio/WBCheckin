@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import foxelf.workbuddy.checkin.AppContainer
 import foxelf.workbuddy.checkin.WbApp
+import foxelf.workbuddy.checkin.BuildConfig
 import foxelf.workbuddy.checkin.data.Account
 import foxelf.workbuddy.checkin.data.CheckinOutcome
 import foxelf.workbuddy.checkin.data.CheckinResult
@@ -109,7 +110,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         refreshAccounts()
-        _state.update { it.copy(lastUpdateCheckAt = settings.lastUpdateCheck) }
+        _state.update {
+            it.copy(
+                lastUpdateCheckAt = settings.lastUpdateCheck,
+                // 上次发现的更新在重启后继续提示，直到装上为止。
+                updateInfo = UpdateChecker.decode(settings.lastUpdateJson)
+                    ?.takeIf { info -> UpdateChecker.isNewer(info.version, BuildConfig.VERSION_NAME) },
+            )
+        }
         val hasAccounts = _state.value.accounts.isNotEmpty()
         val autoSync = settings.refreshOnOpen && hasAccounts
         _state.update { it.copy(logs = repo.logs(), initialSync = autoSync) }
@@ -428,11 +436,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val result = withContext(Dispatchers.IO) { UpdateChecker.check(current) }
             val now = System.currentTimeMillis()
             settings.lastUpdateCheck = now
+            val found = (result as? UpdateResult.Available)?.info
+            settings.lastUpdateJson = found?.let { UpdateChecker.encode(it) }.orEmpty()
             _state.update {
                 it.copy(
                     updateChecking = false,
                     lastUpdateCheckAt = now,
-                    updateInfo = (result as? UpdateResult.Available)?.info,
+                    updateInfo = found,
                 )
             }
             when (result) {
