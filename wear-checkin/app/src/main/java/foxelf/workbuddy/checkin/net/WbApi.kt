@@ -35,6 +35,17 @@ data class CheckinState(
     val todayCredit: Double? = null,
 )
 
+/**
+ * 派发旅行的请求体。
+ *
+ * 服务端对 `location_id` 做严格类型校验：发字符串 `"1"` 会返回 400 invalid request，
+ * 必须按配置里给的原类型（数字）发。非数字 id 才退化成字符串。
+ */
+internal fun departBody(locationId: String): JSONObject {
+    val value: Any = locationId.trim().toLongOrNull() ?: locationId
+    return JSONObject().put("location_id", value)
+}
+
 /** 桌面 Chrome UA：官方网关按客户端指纹放行，默认的 okhttp UA 会被拦。 */
 private const val DESKTOP_USER_AGENT =
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) " +
@@ -349,7 +360,7 @@ class WbApi(timeoutSeconds: Int = 30) {
         return (0 until locations.length()).mapNotNull { i ->
             val item = locations.optJSONObject(i) ?: return@mapNotNull null
             val id = item.opt("id")?.toString().orEmpty()
-            if (id.isBlank()) null else TravelLocation(id, item.optString("name"))
+            if (id.isBlank()) null else TravelLocation(id, item.str("name"))
         }
     }
 
@@ -394,12 +405,11 @@ class WbApi(timeoutSeconds: Int = 30) {
 
     /** 派发旅行；返回服务端状态字符串。 */
     fun travelDepart(account: Account, locationId: String): String {
-        val body = JSONObject().put("location_id", locationId)
-        val resp = travelRequest(account, "POST", "/depart", body)
+        val resp = travelRequest(account, "POST", "/depart", departBody(locationId))
         if (isSuccess(resp)) {
             return resp.optJSONObject("data")?.optString("state").orEmpty().ifBlank { "traveling" }
         }
-        throw ApiException(errorMessage(resp, "派发旅行失败"))
+        throw ApiException(friendlyError(resp, "派发旅行失败"))
     }
 
     /** 领取旅行奖励。 */

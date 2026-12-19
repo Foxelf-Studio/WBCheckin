@@ -29,7 +29,7 @@ Wear Material 3 + Jetpack Compose，包名 `foxelf.workbuddy.checkin`。
 - Gitee（国内较快）：<https://gitee.com/Foxelf-Studio/WBCheckin/releases>
 
 ```bash
-adb install -r WBCheckin-1.0.3.apk
+adb install -r WBCheckin-1.0.4.apk
 ```
 
 也可以把 APK 传到手表上用文件管理器安装。要求 Wear OS 3.0+（minSdk 26），手表可联网。
@@ -166,6 +166,11 @@ v1.0.1 修掉了两个会造成该现象的问题：
 
 服务端只给秒级时间戳和 `server_now`。v1.0.2 起改为换算成**单调时钟**上的剩余时长，
 界面只显示「约 1 小时 36 分后到达」，不受系统时间与时区影响。
+
+**派发猫猫旅行报「invalid request」？**
+
+`/travel/depart` 对 `location_id` 做严格类型校验：配置里 `locations[].id` 是数字，
+发成字符串 `"1"` 会直接返回 400 invalid request。v1.0.4 起按数字发送。
 
 ## 已知限制
 
