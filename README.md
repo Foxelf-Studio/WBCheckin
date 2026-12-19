@@ -29,10 +29,12 @@ Wear Material 3 + Jetpack Compose，包名 `foxelf.workbuddy.checkin`。
 - Gitee（国内较快）：<https://gitee.com/Foxelf-Studio/WBCheckin/releases>
 
 ```bash
-adb install -r WBCheckin-1.0.4.apk
+adb install -r WBCheckin-1.0.5.apk
 ```
 
 也可以把 APK 传到手表上用文件管理器安装。要求 Wear OS 3.0+（minSdk 26），手表可联网。
+
+安装包约 **1.6 MB**（release 开启 R8 + 资源裁剪，图标用 WebP；未压缩时约 15 MB）。
 
 > Gitee 仓库是**镜像**：Gitee 只支持 SHA-1 对象格式，而 GitHub 仓库是 SHA-256，两边无法直接互推，
 > 由 `tools/push-gitee.sh` 用同一份工作树同步，代码内容一致、提交历史各自独立。

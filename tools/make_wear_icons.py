@@ -81,11 +81,11 @@ def main():
 
         square = src.resize((size, size), Image.LANCZOS)
         square.putalpha(rounded_square(size))
-        square.save(os.path.join(out_dir, "ic_launcher.png"))
+        square.save(os.path.join(out_dir, "ic_launcher.webp"), lossless=False, quality=90, method=6)
 
         round_icon = src.resize((size, size), Image.LANCZOS)
         round_icon.putalpha(circle(size))
-        round_icon.save(os.path.join(out_dir, "ic_launcher_round.png"))
+        round_icon.save(os.path.join(out_dir, "ic_launcher_round.webp"), lossless=False, quality=90, method=6)
 
         # Foreground canvas at 108dp; artwork scaled into the 72dp safe zone.
         canvas = int(round(size * CANVAS_DP / 48))
@@ -94,7 +94,7 @@ def main():
         scaled = art.resize((inner, inner), Image.LANCZOS)
         offset = (canvas - inner) // 2
         fg.paste(scaled, (offset, offset), scaled)
-        fg.save(os.path.join(out_dir, "ic_launcher_foreground.png"))
+        fg.save(os.path.join(out_dir, "ic_launcher_foreground.webp"), lossless=False, quality=92, method=6)
 
     values_dir = os.path.join(RES, "values")
     os.makedirs(values_dir, exist_ok=True)
